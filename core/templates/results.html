@@ -1,0 +1,284 @@
+<!-- templates/results.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Auto YouTube Caption Generator — Results</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1:#071033; --bg-2:#041025;
+      --card: rgba(255,255,255,0.03);
+      --muted: rgba(255,255,255,0.72);
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --glass: rgba(255,255,255,0.03);
+      --success: #10b981;
+      --danger: #ef4444;
+      --max-width: 980px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      color:#eaf6ff;
+      background: radial-gradient(800px 500px at 10% 10%, rgba(124,58,237,0.08), transparent 8%),
+                  radial-gradient(700px 400px at 90% 90%, rgba(6,182,212,0.04), transparent 6%),
+                  linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      padding:28px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+    }
+    .wrap { width:100%; max-width:var(--max-width); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:20px;
+      box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.04);
+      overflow:hidden;
+    }
+
+    header.row {
+      display:flex; gap:14px; align-items:center; margin-bottom:12px;
+    }
+    .logo { width:48px;height:48px;border-radius:10px;display:grid;place-items:center;
+      font-weight:700;color:white;background:linear-gradient(135deg,var(--accent),var(--accent-2)); }
+    h1.title { margin:0;font-size:18px }
+    p.subtitle { margin:4px 0 0 0;color:var(--muted);font-size:13px }
+
+    .grid {
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:18px;
+      margin-top:12px;
+    }
+    @media (max-width:920px){ .grid{ grid-template-columns:1fr; } }
+
+    .left {
+      background: rgba(255,255,255,0.02);
+      padding:14px; border-radius:10px; border:1px solid rgba(255,255,255,0.02);
+    }
+    .transcript {
+      max-height:260px; overflow:auto; padding:10px; border-radius:8px;
+      background: rgba(255,255,255,0.02); color: #e6eef8; line-height:1.5;
+    }
+    .meta-row { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-top:12px; color:var(--muted); font-size:13px; }
+
+    .right {
+      padding:14px; border-radius:10px; background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.02);
+      display:flex; flex-direction:column; gap:12px;
+    }
+
+    .caption-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; }
+    .caption-item {
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+      padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.03);
+    }
+    .caption-text { flex:1; font-size:14px; color:#eaf6ff; margin-right:8px; word-break:break-word; }
+    .caption-actions { display:flex; gap:8px; align-items:center; }
+
+    .btn {
+      background: linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:white; padding:8px 12px; border-radius:10px; border:none; cursor:pointer; font-weight:600;
+      box-shadow: 0 8px 24px rgba(6,182,212,0.06);
+    }
+    .btn.ghost { background: transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted); padding:8px 10px; font-weight:600; }
+    .small { padding:6px 8px; font-size:13px; border-radius:8px; }
+
+    .copy-btn { background: rgba(255,255,255,0.03); border-radius:8px; padding:6px 8px; border:1px solid rgba(255,255,255,0.02); cursor:pointer; color:var(--muted); }
+    .copy-btn.copied { background: var(--success); color:white; border-color: rgba(0,0,0,0.05); }
+
+    .tools { display:flex; gap:8px; align-items:center; justify-content:flex-end; }
+
+    .note { color:var(--muted); font-size:13px; }
+
+    pre.debug { background: rgba(255,255,255,0.03); padding:10px; border-radius:8px; color:var(--muted); overflow:auto; font-size:13px; }
+
+    /* toast */
+    .toast {
+      position: fixed; right:20px; bottom:20px; background: rgba(0,0,0,0.68);
+      color:white; padding:10px 14px; border-radius:10px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      display:none; align-items:center; gap:10px;
+    }
+    .toast.show { display:flex; animation: toast-in .28s ease; }
+    @keyframes toast-in { from { transform: translateY(10px); opacity:0 } to { transform:none; opacity:1 } }
+
+    a.link { color:var(--accent-2); text-decoration:none; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">
+      <div style="display:flex; gap:12px; align-items:center;">
+        <div class="logo">YT</div>
+        <div>
+          <h1 class="title">Caption Generator — Results</h1>
+          <p class="subtitle">Choose or copy a caption. You can also download an SRT file for subtitle use.</p>
+        </div>
+      </div>
+      <div>
+        <a href="/" class="btn ghost small">New video</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div class="left">
+          <div class="meta-row">
+            <div class="note">Transcript preview</div>
+            <div class="tools">
+              <button id="download-srt" class="btn small" title="Download SRT">⬇ Download SRT</button>
+            </div>
+          </div>
+
+          <div class="transcript" id="transcript">
+            <pre style="white-space:pre-wrap; margin:0; font-family:inherit; color:inherit;">{{ transcript|default:"(no transcript)" }}</pre>
+          </div>
+
+          <div style="margin-top:12px; display:flex; gap:8px; align-items:center; justify-content:space-between;">
+            <div class="note">Generated from: <strong>{{ youtube_url }}</strong></div>
+            <div class="note">Count: <strong>{{ captions|length }}</strong></div>
+          </div>
+        </div>
+
+        <div class="right">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-weight:600">Captions</div>
+            <div style="color:var(--muted); font-size:13px;">Click a caption to copy or use the buttons</div>
+          </div>
+
+          <ol class="caption-list" id="caption-list">
+            {% if captions and captions|length > 0 %}
+              {% for c in captions %}
+                <li class="caption-item">
+                  <div class="caption-text" data-caption="{{ c|escape }}">{{ c }}</div>
+                  <div class="caption-actions">
+                    <button class="copy-btn" data-idx="{{ forloop.counter0 }}" title="Copy caption">Copy</button>
+                  </div>
+                </li>
+              {% endfor %}
+            {% else %}
+              <div style="color:var(--danger); font-weight:600">No captions available.</div>
+            {% endif %}
+          </ol>
+
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <button id="copy-all" class="btn small">Copy All</button>
+            <button id="regenerate" class="btn ghost small" onclick="location.href='/'">Generate new</button>
+          </div>
+
+          <!-- debug box -->
+          <div style="margin-top:8px;">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Debug</div>
+            <pre class="debug" id="debug">{{ captions|default:"(no captions)" }}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // CSRF helper for fetch (reads cookie)
+    function getCookie(name) {
+      const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return v ? decodeURIComponent(v.pop()) : null;
+    }
+
+    (function () {
+      const captionList = document.getElementById('caption-list');
+      const debug = document.getElementById('debug');
+      const toast = document.getElementById('toast');
+      const downloadBtn = document.getElementById('download-srt');
+      const transcriptEl = document.getElementById('transcript');
+
+      function showToast(msg, ok=true) {
+        toast.textContent = msg;
+        toast.style.background = ok ? "rgba(0,0,0,0.68)" : "rgba(239,68,68,0.92)";
+        toast.classList.add('show');
+        setTimeout(()=> toast.classList.remove('show'), 2400);
+      }
+
+      // per-item copy buttons
+      captionList.addEventListener('click', function(e){
+        const btn = e.target.closest('.copy-btn');
+        if(!btn) return;
+        const idx = btn.getAttribute('data-idx');
+        const captionDiv = captionList.querySelector('.caption-text[data-caption]');
+        // find the caption element for this index
+        const items = Array.from(captionList.querySelectorAll('.caption-text'));
+        const text = items[idx] ? items[idx].getAttribute('data-caption') : null;
+        if(!text) return;
+        navigator.clipboard.writeText(text).then(()=>{
+          btn.classList.add('copied');
+          btn.textContent = 'Copied';
+          showToast('Copied to clipboard');
+          setTimeout(()=>{ btn.classList.remove('copied'); btn.textContent = 'Copy'; }, 1400);
+        }, ()=> showToast('Copy failed', false));
+      });
+
+      // copy all
+      document.getElementById('copy-all').addEventListener('click', function(){
+        const texts = Array.from(captionList.querySelectorAll('.caption-text')).map(el => el.getAttribute('data-caption'));
+        const combined = texts.join("\\n");
+        if(!combined) { showToast('Nothing to copy', false); return; }
+        navigator.clipboard.writeText(combined).then(()=> showToast('All captions copied'), ()=> showToast('Copy failed', false));
+      });
+
+      // download SRT: POST to server, expect attachment blob
+      downloadBtn.addEventListener('click', async function(){
+        const captions = Array.from(captionList.querySelectorAll('.caption-text')).map(el => el.getAttribute('data-caption'));
+        const transcript = document.getElementById('transcript').innerText || "";
+        if(!captions || captions.length===0) { showToast('No captions to download', false); return; }
+
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = 'Preparing...';
+
+        try {
+          const csrftoken = getCookie('csrftoken');
+          const res = await fetch('/download_srt/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrftoken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ captions, transcript })
+          });
+
+          if(!res.ok) throw new Error('Server error');
+
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'captions.srt';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+          showToast('SRT downloaded');
+        } catch(err) {
+          console.error(err);
+          showToast('Failed to prepare SRT', false);
+        } finally {
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = '⬇ Download SRT';
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
